@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AGM/DGM IBPS-style Practice Quiz — Immediate Feedback</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --brand:#0b5; --accent:#1565c0; --warn:#f4c430;
+      --bg:#f7f8fa; --card:#fff; --text:#222; --muted:#666; --border:#e6e8eb;
+      --correct:#dff7e6; --incorrect:#fff0f0; --correct-border:#1e8f4a; --incorrect-border:#d14949;
+    }
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    header{background:var(--brand);color:#fff;padding:18px 20px}
+    main{max-width:1000px;margin:24px auto;background:var(--card);padding:20px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+    h1{margin:0 0 6px}
+    .meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+    .pill{background:#eef;border:1px solid #ccd;border-radius:999px;padding:6px 10px}
+    .sticky-top{position:sticky;top:0;background:#fff;padding:10px 0;z-index:5;border-bottom:1px solid #eee}
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    button{border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.primary{background:var(--brand);color:#fff}
+    button.secondary{background:#eee}
+    button.warn{background:var(--warn)}
+    .timer{font-weight:700}
+    .section-tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+    .tab{padding:8px 12px;border-radius:8px;background:#f0f2f5;cursor:pointer;border:1px solid #eaecef}
+    .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .notice{font-size:13px;color:#333;background:#fffaf0;border:1px solid #ffe3a3;padding:10px;border-radius:8px;margin:12px 0}
+    .question{border:1px solid var(--border);padding:12px;border-radius:10px;margin:12px 0;background:#fff}
+    .q-head{font-weight:700;margin-bottom:8px}
+    .options label{display:block;margin:8px 0;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+    .options input{margin-right:10px}
+    .explanation{display:none;margin-top:10px;font-size:14px;color:#222;background:#f9fafb;padding:10px;border-radius:8px;border:1px dashed #ddd}
+    .explanation strong{display:block;margin-bottom:6px}
+    .result{margin-top:20px;padding:16px;background:#f3fff6;border:1px solid #cdebd6;border-radius:10px}
+    .hidden{display:none}
+    .badge{font-size:12px;padding:4px 8px;border-radius:999px;background:#eef;border:1px solid #ccd;margin-left:6px;display:inline-block}
+    .correct-choice{background:var(--correct);border-color:var(--correct-border);color:var(--correct-border)}
+    .incorrect-choice{background:var(--incorrect);border-color:var(--incorrect-border);color:var(--incorrect-border)}
+    .muted{color:var(--muted);font-size:13px}
+    footer{max-width:1000px;margin:12px auto 30px;font-size:12px;color:var(--muted);text-align:center}
+  </style>
+</head>
+<body>
+<header>
+  <h1>AGM/DGM IBPS-style Practice Quiz</h1>
+  <div class="meta">
+    <div class="pill">Total questions: <strong>80</strong></div>
+    <div class="pill">Time: <strong>120 minutes</strong></div>
+    <div class="pill">Sections: <strong>Current affairs (25) • Banking (25) • Case studies (30)</strong></div>
+  </div>
+</header>
+
+<main>
+  <div class="sticky-top">
+    <div class="controls">
+      <button id="startBtn" class="primary">Start quiz</button>
+      <button id="submitBtn" class="warn" disabled>Submit</button>
+      <button id="reviewBtn" class="secondary" disabled>Reveal all explanations</button>
+      <span class="timer">⏱ <span id="timer">120:00</span></span>
+    </div>
+    <div class="section-tabs">
+      <div class="tab active" data-section="current">Current affairs</div>
+      <div class="tab" data-section="banking">Banking</div>
+      <div class="tab" data-section="case">Case studies</div>
+    </div>
+  </div>
+
+  <div id="notice" class="notice hidden">
+    <p><strong>Note:</strong> When you select an option, you will immediately see whether it's right or wrong and the explanation. You can change your answer until you submit, but each selection will show feedback instantly.</p>
+  </div>
+
+  <section id="current" class="quiz-section"></section>
+  <section id="banking" class="quiz-section hidden"></section>
+  <section id="case" class="quiz-section hidden"></section>
+
+  <div id="result" class="result hidden"></div>
+</main>
+
+<footer>
+  Practice purpose only. Save or host this file (index.html) to make it accessible as a link.
+</footer>
+
+<script>
+/* ========== Configuration ========== */
+const QUIZ_DURATION_MIN = 120;
+const QUESTIONS = [
+  /* Current affairs 1-25 */
+  { id:1, section:'current', text:'Which committee’s recommendations drove the recent overhaul of governance norms for listed entities, tightening disclosure timelines and board oversight?', options:[{k:'A',t:'Uday Kotak Committee'},{k:'B',t:'Bibek Debroy Committee'},{k:'C',t:'Raghuram Rajan Committee'},{k:'D',t:'B.N. Srikrishna Committee'}], ans:'A', exp:'SEBI adopted Kotak Committee recommendations to strengthen corporate governance.'},
+  { id:2, section:'current', text:'Under the revised Prompt Corrective Action (PCA) framework for banks, which metric is primary for capital adequacy triggers?', options:[{k:'A',t:'Tier 3 ratio'},{k:'B',t:'CET1 ratio'},{k:'C',t:'Liquidity coverage ratio'},{k:'D',t:'Net NPA ratio'}], ans:'B', exp:'PCA capital thresholds are CET1-driven alongside Tier 1/CRAR.'},
+  { id:3, section:'current', text:'The Retail Direct Gilt (RDG) scheme primarily enables:', options:[{k:'A',t:'Retail purchase of corporate bonds via brokers'},{k:'B',t:'Direct retail access to G-secs with RBI account'},{k:'C',t:'ETF-only access to sovereign bonds'},{k:'D',t:'Subscription to SDLs via mutual funds'}], ans:'B', exp:'RDG provides retail accounts with RBI to invest in G-secs/SDLs.'},
+  { id:4, section:'current', text:'UPI “single-block-and-multiple-debits” functionality is designed to:', options:[{k:'A',t:'Replace escrow accounts for loans'},{k:'B',t:'Enable blocked funds for merchants with multiple debits'},{k:'C',t:'Allow overdrafts across banks seamlessly'},{k:'D',t:'Eliminate P2P transfers'}], ans:'B', exp:'Funds are blocked and debited multiple times as transactions complete.'},
+  { id:5, section:'current', text:'Which regulator issued guidelines on default loss guarantee (DLG) for digital lending partnerships?', options:[{k:'A',t:'RBI'},{k:'B',t:'SEBI'},{k:'C',t:'IRDAI'},{k:'D',t:'Ministry of Finance'}], ans:'A', exp:'RBI permitted capped DLG with governance and disclosure norms.'},
+  { id:6, section:'current', text:'The Account Aggregator framework is built on which consent architecture?', options:[{k:'A',t:'Opt-out blanket consent'},{k:'B',t:'Granular, revocable, purpose-limited consent'},{k:'C',t:'Permanent consent with data lock'},{k:'D',t:'Bank-led implied consent'}], ans:'B', exp:'AA uses standardized, revocable, purpose-specific consent artifacts.'},
+  { id:7, section:'current', text:'e-RUPI is best described as:', options:[{k:'A',t:'Open-loop prepaid card'},{k:'B',t:'UPI-linked P2P wallet'},{k:'C',t:'Voucher-based digital payment instrument'},{k:'D',t:'CBDC retail token'}], ans:'C', exp:'e-RUPI delivers person- and purpose-specific vouchers.'},
+  { id:8, section:'current', text:'The Standing Deposit Facility (SDF) allows RBI to:', options:[{k:'A',t:'Provide collateralized liquidity to banks'},{k:'B',t:'Absorb surplus liquidity without collateral'},{k:'C',t:'Lend to NBFCs directly'},{k:'D',t:'Fix retail deposit rates'}], ans:'B', exp:'SDF is a non-collateralized liquidity absorption tool.'},
+  { id:9, section:'current', text:'Which initiative targets frictionless cross-border real-time remittances via instant payment system linkages?', options:[{k:'A',t:'BharatNet'},{k:'B',t:'Project Nexus'},{k:'C',t:'India Stack 2.0'},{k:'D',t:'ONDC'}], ans:'B', exp:'Project Nexus aims to connect IP systems like UPI internationally.'},
+  { id:10, section:'current', text:'The Financial Stability and Development Council (FSDC) is chaired by:', options:[{k:'A',t:'RBI Governor'},{k:'B',t:'Finance Secretary'},{k:'C',t:'Finance Minister'},{k:'D',t:'Prime Minister'}], ans:'C', exp:'FSDC is chaired by the Union Finance Minister.'},
+  { id:11, section:'current', text:'Under Basel III, which buffer is activated for excessive credit growth risks?', options:[{k:'A',t:'Capital conservation buffer'},{k:'B',t:'Countercyclical capital buffer'},{k:'C',t:'Systemic liquidity buffer'},{k:'D',t:'Leverage buffer'}], ans:'B', exp:'CCyB counters systemic risk from rapid credit expansion.'},
+  { id:12, section:'current', text:'The Payment Aggregator framework requires:', options:[{k:'A',t:'No net-worth criteria'},{k:'B',t:'On-tap authorization from RBI with minimum net-worth'},{k:'C',t:'SEBI registration'},{k:'D',t:'IRDAI licensing'}], ans:'B', exp:'Payment Aggregators need RBI authorization and phased net-worth thresholds.'},
+  { id:13, section:'current', text:'G-Sec yields rose sharply. Which immediate macro lever most directly explains this?', options:[{k:'A',t:'Lower food inflation'},{k:'B',t:'Higher fiscal deficit and bond supply'},{k:'C',t:'Strengthening rupee'},{k:'D',t:'Increase in FX reserves'}], ans:'B', exp:'Higher deficit and supply pressure yields upward.'},
+  { id:14, section:'current', text:'Sovereign Green Bonds proceeds are earmarked for:', options:[{k:'A',t:'General budget financing'},{k:'B',t:'Specific green projects per framework'},{k:'C',t:'Monetary policy operations'},{k:'D',t:'Bank recapitalization'}], ans:'B', exp:'Use-of-proceeds align to national green bond framework.'},
+  { id:15, section:'current', text:'NARCL’s mandate focuses on:', options:[{k:'A',t:'Retail loan securitization'},{k:'B',t:'Resolution of legacy stressed assets'},{k:'C',t:'Managing PSL shortfalls'},{k:'D',t:'M&A advisory for PSBs'}], ans:'B', exp:'NARCL acquires and resolves bad loans via AMC structure.'},
+  { id:16, section:'current', text:'In retail CBDC pilots, a key design element is:', options:[{k:'A',t:'Interest-bearing tokens for individuals'},{k:'B',t:'Token-based, tiered KYC wallets'},{k:'C',t:'Account-based balances only'},{k:'D',t:'Wholesale-only usage'}], ans:'B', exp:'Token wallets with tiered limits/KYC are commonly tested.'},
+  { id:17, section:'current', text:'GIFT City IFSC banking units primarily benefit from:', options:[{k:'A',t:'PSL waivers for domestic lending'},{k:'B',t:'Tax incentives and global currency operations'},{k:'C',t:'Priority sector benefits'},{k:'D',t:'Statutory liquidity reduction'}], ans:'B', exp:'IFSC facilitates international financial services under a special regime.'},
+  { id:18, section:'current', text:'Which insurance reform expanded product sandbox and simplified microinsurance?', options:[{k:'A',t:'IRDAI 2023 reforms'},{k:'B',t:'Insurance Act 1938 repeal'},{k:'C',t:'FSLRC recommendations'},{k:'D',t:'DICGC regulation changes'}], ans:'A', exp:'IRDAI eased product filing, sandbox scope, microinsurance norms.'},
+  { id:19, section:'current', text:'When CRR is raised, the immediate impact is:', options:[{k:'A',t:'Banks’ lendable resources increase'},{k:'B',t:'Liquidity drains from system'},{k:'C',t:'Bond yields fall'},{k:'D',t:'Bank profitability rises'}], ans:'B', exp:'Higher CRR sequesters deposits with RBI, tightening liquidity.'},
+  { id:20, section:'current', text:'The Gold Monetization Scheme mobilizes idle gold by:', options:[{k:'A',t:'RBI swap with foreign gold'},{k:'B',t:'Bank deposits of gold with interest'},{k:'C',t:'Mandatory gold surrender'},{k:'D',t:'Sovereign gold mining grants'}], ans:'B', exp:'Customers deposit gold; banks lend to jewelers or sell to MMTC.'},
+  { id:21, section:'current', text:'NSFR primarily addresses:', options:[{k:'A',t:'Short-term liquidity mismatches'},{k:'B',t:'Stable funding over one-year horizon'},{k:'C',t:'Derivative exposure measurement'},{k:'D',t:'Operational risk events'}], ans:'B', exp:'NSFR requires adequate stable funding for assets over 1-year.'},
+  { id:22, section:'current', text:'PSL targets for small/marginal farmers fall under:', options:[{k:'A',t:'Agriculture indirect'},{k:'B',t:'Agriculture direct'},{k:'C',t:'Microenterprise'},{k:'D',t:'SHG lending'}], ans:'B', exp:'Direct agriculture category includes small/marginal farmers.'},
+  { id:23, section:'current', text:'KCC modernization emphasizes:', options:[{k:'A',t:'Collateral-free large farm loans'},{k:'B',t:'Digital onboarding, scale-up to animal husbandry/fisheries'},{k:'C',t:'Only crop loans'},{k:'D',t:'Elimination of interest subvention'}], ans:'B', exp:'KCC expanded across allied activities with digital processes.'},
+  { id:24, section:'current', text:'A fall in forex reserves due to valuation changes is typically caused by:', options:[{k:'A',t:'Current account surplus'},{k:'B',t:'USD appreciation vs other reserve currencies'},{k:'C',t:'Increase in gold holdings'},{k:'D',t:'Lower imports'}], ans:'B', exp:'Valuation changes reflect currency movements against USD.'},
+  { id:25, section:'current', text:'ONDC aims to:', options:[{k:'A',t:'Centralize e-commerce into one platform'},{k:'B',t:'Create an open network protocol for e-commerce'},{k:'C',t:'Ban private marketplaces'},{k:'D',t:'Enforce fixed pricing'}], ans:'B', exp:'ONDC uses open protocols for interoperable digital commerce.'},
+
+  /* Banking 26-50 */
+  { id:26, section:'banking', text:'Under Basel III, leverage ratio is defined as:', options:[{k:'A',t:'Tier 1 capital / Total exposure measure'},{k:'B',t:'CET1 / RWA'},{k:'C',t:'Tier 2 / Total assets'},{k:'D',t:'Total capital / RWA'}], ans:'A', exp:'Leverage ratio uses Tier 1 against non-risk-weighted exposure.'},
+  { id:27, section:'banking', text:'In IRB approach, PD is:', options:[{k:'A',t:'Probability of default'},{k:'B',t:'Portfolio diversification'},{k:'C',t:'Provisioning directive'},{k:'D',t:'Price discovery'}], ans:'A', exp:'PD with LGD and EAD drives capital for credit risk.'},
+  { id:28, section:'banking', text:'ECL provisioning under Ind AS/IFRS 9 stages: which is Stage 2?', options:[{k:'A',t:'Non-performing defaulted assets'},{k:'B',t:'Significant increase in credit risk, lifetime ECL'},{k:'C',t:'Performing, 12-month ECL'},{k:'D',t:'Derecognized assets'}], ans:'B', exp:'Stage 2 carries lifetime ECL without default.'},
+  { id:29, section:'banking', text:'For treasury, DV01 measures:', options:[{k:'A',t:'Yield change per unit of duration'},{k:'B',t:'Price change for 1 bp move'},{k:'C',t:'Convexity effect'},{k:'D',t:'Vega sensitivity'}], ans:'B', exp:'DV01 is price sensitivity to 1 basis point.'},
+  { id:30, section:'banking', text:'LCR requires HQLA to cover net cash outflows over:', options:[{k:'A',t:'7 days'},{k:'B',t:'30 days'},{k:'C',t:'90 days'},{k:'D',t:'365 days'}], ans:'B', exp:'LCR horizon is 30 days stressed scenario.'},
+  { id:31, section:'banking', text:'Operational risk under SMA is capitalized using:', options:[{k:'A',t:'Gross income-based coefficient'},{k:'B',t:'Business Indicator and internal loss multiplier'},{k:'C',t:'AMA modelled VaR'},{k:'D',t:'External audit outcomes'}], ans:'B', exp:'SMA replaces BIA/TSA with BI and ILM.'},
+  { id:32, section:'banking', text:'In credit appraisal, DSCR < 1 implies:', options:[{k:'A',t:'Interest coverage adequate'},{k:'B',t:'Debt service shortfall from cash flows'},{k:'C',t:'Strong leverage position'},{k:'D',t:'No need for collateral'}], ans:'B', exp:'DSCR below 1 means insufficient cash to service debt.'},
+  { id:33, section:'banking', text:'A letter of credit (LC) confirms payment subject to:', options:[{k:'A',t:'Beneficiary performance'},{k:'B',t:'Document compliance'},{k:'C',t:'Buyer solvency'},{k:'D',t:'Auditor certification'}], ans:'B', exp:'LCs are documentary; banks pay against compliant documents.'},
+  { id:34, section:'banking', text:'In project finance, completion risk mitigant commonly used:', options:[{k:'A',t:'Pari-passu charge'},{k:'B',t:'Sponsor support undertakings'},{k:'C',t:'Pledge of shares only'},{k:'D',t:'Unsecured bridge loans'}], ans:'B', exp:'Sponsor support and completion guarantees protect lenders.'},
+  { id:35, section:'banking', text:'The purpose of escrow in structured finance:', options:[{k:'A',t:'Reduce tax liability'},{k:'B',t:'Ring-fence cash flows and control waterfall'},{k:'C',t:'Increase leverage'},{k:'D',t:'Avoid KYC'}], ans:'B', exp:'Escrow ensures control over receivables and payments.'},
+  { id:36, section:'banking', text:'For MSME restructuring per RBI norms, eligibility typically excludes:', options:[{k:'A',t:'Standard accounts under stress'},{k:'B',t:'Fraud accounts'},{k:'C',t:'Accounts with minor DP violation'},{k:'D',t:'Accounts with temporary cash flow issues'}], ans:'B', exp:'Fraud/wilful default accounts are ineligible.'},
+  { id:37, section:'banking', text:'A negative carry in ALM arises when:', options:[{k:'A',t:'Asset yield < liability cost'},{k:'B',t:'Asset yield > liability cost'},{k:'C',t:'Duration gap is zero'},{k:'D',t:'Cash flows match perfectly'}], ans:'A', exp:'Negative carry erodes margins.'},
+  { id:38, section:'banking', text:'Off-balance sheet exposure in capital adequacy uses:', options:[{k:'A',t:'Face value only'},{k:'B',t:'Credit conversion factors (CCF)'},{k:'C',t:'Market value'},{k:'D',t:'No capital requirement'}], ans:'B', exp:'CCF converts contingent to credit equivalent.'},
+  { id:39, section:'banking', text:'In SARFAESI, possession notice for secured assets is issued under:', options:[{k:'A',t:'Section 10'},{k:'B',t:'Section 13(4)'},{k:'C',t:'Section 7'},{k:'D',t:'Section 19'}], ans:'B', exp:'Enforcement steps under Section 13(4) include possession.'},
+  { id:40, section:'banking', text:'KYC periodicity for high-risk customers is:', options:[{k:'A',t:'10 years'},{k:'B',t:'8 years'},{k:'C',t:'2 years'},{k:'D',t:'5 years'}], ans:'C', exp:'Enhanced due diligence mandates shorter periodicity.'},
+  { id:41, section:'banking', text:'In trade finance, URC 522 governs:', options:[{k:'A',t:'Collections'},{k:'B',t:'Documentary credits'},{k:'C',t:'Guarantees'},{k:'D',t:'Standby LCs'}], ans:'A', exp:'Uniform Rules for Collections apply to collections.'},
+  { id:42, section:'banking', text:'ICAAP is primarily about:', options:[{k:'A',t:'External Pillar 1 capital'},{k:'B',t:'Internal assessment of risk and capital under Pillar 2'},{k:'C',t:'Market disclosure'},{k:'D',t:'Regulatory reporting only'}], ans:'B', exp:'ICAAP aligns internal capital with the bank’s risk profile.'},
+  { id:43, section:'banking', text:'In stressed asset resolution, the 4R framework includes:', options:[{k:'A',t:'Recognize, Restrict, Retire, Revalue'},{k:'B',t:'Recognize, Resolution, Recapitalization, Reforms'},{k:'C',t:'Reduce, Refinance, Reassess, Reclaim'},{k:'D',t:'Reinvest, Reprice, Restructure, Redeem'}], ans:'B', exp:'Government’s banking reforms used the 4R approach.'},
+  { id:44, section:'banking', text:'For FX exposure, VaR at 99% over 1 day estimates:', options:[{k:'A',t:'Maximum loss possible'},{k:'B',t:'Loss threshold exceeded only 1% of days'},{k:'C',t:'Average daily loss'},{k:'D',t:'Profit threshold'}], ans:'B', exp:'VaR is a probabilistic loss bound.'},
+  { id:45, section:'banking', text:'In NPA classification, a sub-standard asset is:', options:[{k:'A',t:'NPA ≤ 12 months'},{k:'B',t:'NPA > 12 months'},{k:'C',t:'Standard but stressed'},{k:'D',t:'Wilful default'}], ans:'A', exp:'Sub-standard is up to 12 months from NPA date.'},
+  { id:46, section:'banking', text:'Fraud risk control in digital lending is strongest via:', options:[{k:'A',t:'Manual checks only'},{k:'B',t:'Device binding, strong authentication, data validation, velocity controls'},{k:'C',t:'Ignoring anomaly flags'},{k:'D',t:'Single-factor OTP'}], ans:'B', exp:'Layered controls mitigate identity and synthetic fraud.'},
+  { id:47, section:'banking', text:'In mortgage portfolios, prepayment risk primarily affects:', options:[{k:'A',t:'LGD'},{k:'B',t:'Duration and reinvestment yield'},{k:'C',t:'EAD'},{k:'D',t:'PD'}], ans:'B', exp:'Prepayments shorten duration and affect yield.'},
+  { id:48, section:'banking', text:'In CBS, maker-checker control reduces:', options:[{k:'A',t:'Credit risk'},{k:'B',t:'Operational risk from unauthorized actions'},{k:'C',t:'Market risk'},{k:'D',t:'Liquidity risk'}], ans:'B', exp:'Dual controls prevent errors and fraud.'},
+  { id:49, section:'banking', text:'A clean overdraft facility implies:', options:[{k:'A',t:'Secured by collateral'},{k:'B',t:'Unsecured OD based on credit worthiness'},{k:'C',t:'Only for corporates'},{k:'D',t:'Linked to term loan'}], ans:'B', exp:'Clean OD is unsecured.'},
+  { id:50, section:'banking', text:'Under AML, suspicious transaction reports (STR) must be filed to:', options:[{k:'A',t:'RBI'},{k:'B',t:'FIU-IND'},{k:'C',t:'SEBI'},{k:'D',t:'IRDAI'}], ans:'B', exp:'STR/CTR are submitted to FIU-IND.'},
+
+  /* Case studies 51-80 */
+  { id:51, section:'case', text:'A mid-corporate client requests enhancement of working capital limits by 25% citing inventory buildup due to supply-chain delays. Financials: DSCR 1.05, current ratio 1.2, debtor days 110, inventory days 140, creditor days 60. Best action?', options:[{k:'A',t:'Approve with no conditions'},{k:'B',t:'Approve with tighter covenants, inventory audit, and escrow on receivables'},{k:'C',t:'Decline outright due to DSCR'},{k:'D',t:'Convert to term loan'}], ans:'B', exp:'Stress indicators warrant controlled enhancement with monitoring and covenants.'},
+  { id:52, section:'case', text:'A retail branch sees surge in cash deposits slightly below ₹2 lakh per transaction across multiple accounts with no business rationale. Best action?', options:[{k:'A',t:'Ignore; amounts below threshold'},{k:'B',t:'File CTRs only'},{k:'C',t:'Enhance due diligence, file STR for structuring, and restrict transactions pending KYC review'},{k:'D',t:'Close accounts immediately'}], ans:'C', exp:'Pattern suggests smurfing; STR with EDD and interim controls.'},
+  { id:53, section:'case', text:'Treasury faces rising yields; AFS bond portfolio shows MTM losses. Duration 5.2, LCR 130%. Best action?', options:[{k:'A',t:'Panic sell to cut losses'},{k:'B',t:'Hold and hedge via interest rate swaps to reduce DV01'},{k:'C',t:'Reclassify to HTM retroactively'},{k:'D',t:'Suspend trading'}], ans:'B', exp:'Hedging mitigates sensitivity while preserving liquidity metrics.'},
+  { id:54, section:'case', text:'A vendor onboarding bypassed e-KYC due to “system downtime”. Post-facto audit finds mismatched PAN. Best action?', options:[{k:'A',t:'Accept manual photocopies'},{k:'B',t:'Suspend vendor, initiate remediation, and report operational lapse'},{k:'C',t:'Proceed; low amount'},{k:'D',t:'Ignore; fixed later'}], ans:'B', exp:'Control breach requires immediate suspension and root-cause remediation.'},
+  { id:55, section:'case', text:'Corporate borrower seeks waiver of financial covenant breach for one quarter due to flood impact. Insurance claim filed. Best action?', options:[{k:'A',t:'Deny waiver'},{k:'B',t:'Temporary waiver with fee, enhanced reporting, and event risk cover verification'},{k:'C',t:'Permanent waiver'},{k:'D',t:'Convert debt to equity'}], ans:'B', exp:'Event-driven, insurable; temporary waiver with protections is prudent.'},
+  { id:56, section:'case', text:'HR attrition spikes in credit underwriting unit; TATs rise, quality dips. Best action?', options:[{k:'A',t:'Push overtime'},{k:'B',t:'Immediate staffing backfill, cross-training, workload balancing, and quality gates'},{k:'C',t:'Ignore; seasonal'},{k:'D',t:'Outsource all underwriting'}], ans:'B', exp:'Balanced resourcing and controls restore throughput without quality loss.'},
+  { id:57, section:'case', text:'AML monitoring flags high-risk PEP account with unusual inward remittances followed by cash withdrawals. Best action?', options:[{k:'A',t:'No action; PEP approved earlier'},{k:'B',t:'EDD, source-of-funds verification, and STR filing if unexplained'},{k:'C',t:'Close account'},{k:'D',t:'Delay action until next review'}], ans:'B', exp:'EDD for PEPs with prompt reporting as per AML policy.'},
+  { id:58, section:'case', text:'A large SME’s LC documents show minor discrepancy; buyer insists on waiver. Best action?', options:[{k:'A',t:'Accept waiver orally'},{k:'B',t:'Obtain written waiver from applicant bank and proceed'},{k:'C',t:'Reject documents outright'},{k:'D',t:'Pay after delivery confirmation'}], ans:'B', exp:'Documentary credit rules allow waiver with formal consent.'},
+  { id:59, section:'case', text:'New digital lending product proposes DLG of 10% from fintech partner. Best action?', options:[{k:'A',t:'Accept without board approval'},{k:'B',t:'Structure within regulatory cap, disclose, and obtain board oversight'},{k:'C',t:'Increase to 30% for safety'},{k:'D',t:'Avoid DLG entirely'}], ans:'B', exp:'DLG must be within permitted limits, with governance.'},
+  { id:60, section:'case', text:'Collections team proposes aggressive recovery including public shaming. Best action?', options:[{k:'A',t:'Approve for quicker recovery'},{k:'B',t:'Reject; adhere to fair practices and regulatory conduct'},{k:'C',t:'Approve if legal team agrees'},{k:'D',t:'Pilot only'}], ans:'B', exp:'Recovery must comply with fair practices; reputational/regulatory risk.'},
+  { id:61, section:'case', text:'Project finance—EPC contractor downgraded; completion risk increases. Best action?', options:[{k:'A',t:'Continue disbursement'},{k:'B',t:'Suspend disbursement; seek replacement contractor/credit enhancement'},{k:'C',t:'Ignore rating'},{k:'D',t:'Convert to unsecured loan'}], ans:'B', exp:'Protect exposure; reassess risk and mitigants.'},
+  { id:62, section:'case', text:'Customer disputes unauthorized net banking transfers; device binding absent, weak authentication. Best action?', options:[{k:'A',t:'Blame customer'},{k:'B',t:'Investigate, strengthen controls, compensate per liability policy, report incident'},{k:'C',t:'Close account'},{k:'D',t:'Offer loan'}], ans:'B', exp:'Liability apportionment, control uplift, and incident reporting are mandatory.'},
+  { id:63, section:'case', text:'Branch manager approves clean OD beyond delegation. Best action?', options:[{k:'A',t:'Appreciate initiative'},{k:'B',t:'Flag policy breach; reverse, document exception, and disciplinary review'},{k:'C',t:'Ignore; account profitable'},{k:'D',t:'Increase limit further'}], ans:'B', exp:'Delegation breach requires corrective and governance action.'},
+  { id:64, section:'case', text:'Microfinance portfolio shows rising PAR30 in a flood-hit district. Best action?', options:[{k:'A',t:'Bulk write-off'},{k:'B',t:'Activate relief measures, rescheduling per policy, field verification, and targeted collections'},{k:'C',t:'Stop lending statewide'},{k:'D',t:'Ignore trend'}], ans:'B', exp:'Calibrated relief and on-ground measures limit loss.'},
+  { id:65, section:'case', text:'IT vendor proposes storing customer data offshore without DPA clauses. Best action?', options:[{k:'A',t:'Approve for cost savings'},{k:'B',t:'Reject; require data localization compliance, DPA/security clauses, DPIA'},{k:'C',t:'Pilot small subset'},{k:'D',t:'Proceed with NDA only'}], ans:'B', exp:'Data protection and regulatory compliance are non-negotiable.'},
+  { id:66, section:'case', text:'Escalating NPA in an industry with policy support announced. Best action?', options:[{k:'A',t:'Blanket restructuring'},{k:'B',t:'Case-wise viability assessment; leverage policy support; avoid evergreen'},{k:'C',t:'Stop lending altogether'},{k:'D',t:'Write-down immediately'}], ans:'B', exp:'Selective restructuring based on viability and support.'},
+  { id:67, section:'case', text:'A borrower requests release of collateral on partial prepayment; LTV still > 75%. Best action?', options:[{k:'A',t:'Release fully'},{k:'B',t:'Decline; maintain security cover per sanction covenants'},{k:'C',t:'Release partially without valuation'},{k:'D',t:'Convert to unsecured'}], ans:'B', exp:'Security cover must be preserved.'},
+  { id:68, section:'case', text:'Internal audit notes repeated exceptions in documentation at a high-volume branch. Best action?', options:[{k:'A',t:'Ignore; business pressure'},{k:'B',t:'Corrective plan, retraining, supervisory review, and follow-up audit'},{k:'C',t:'Penalize staff only'},{k:'D',t:'Close branch'}], ans:'B', exp:'Systemic remediation with oversight ensures sustainable compliance.'},
+  { id:69, section:'case', text:'A fintech partner proposes cross-selling insurance without IRDAI-compliant POSP training. Best action?', options:[{k:'A',t:'Approve'},{k:'B',t:'Reject; ensure licensing/training and fair disclosure'},{k:'C',t:'Pilot quietly'},{k:'D',t:'Outsource entirely'}], ans:'B', exp:'Regulatory compliance for insurance distribution is essential.'},
+  { id:70, section:'case', text:'Large corporate requests relaxation in DSRA maintenance. Best action?', options:[{k:'A',t:'Approve permanently'},{k:'B',t:'Temporary reduction with additional security or sponsor support and tighter cash sweep'},{k:'C',t:'Reject outright'},{k:'D',t:'Convert DSRA to working capital'}], ans:'B', exp:'Maintain creditor protection while offering interim relief.'},
+  { id:71, section:'case', text:'AML team detects shell layering via related-party transactions. Best action?', options:[{k:'A',t:'No action'},{k:'B',t:'Freeze, forensic review, STR, and escalate per AML policy'},{k:'C',t:'Allow pending clarification'},{k:'D',t:'Move to collections'}], ans:'B', exp:'Layering indicators demand swift AML escalation.'},
+  { id:72, section:'case', text:'HR policy change reduces probation to 1 month in high-risk roles. Best action?', options:[{k:'A',t:'Accept'},{k:'B',t:'Reject; retain sufficient observation period, mentoring, and performance gates'},{k:'C',t:'Ignore'},{k:'D',t:'Extend to 12 months universally'}], ans:'B', exp:'Risk-sensitive roles need robust probation for quality control.'},
+  { id:73, section:'case', text:'Treasury proposes selling deep-in-the-money FX options to clients. Best action?', options:[{k:'A',t:'Approve widely'},{k:'B',t:'Restrict; ensure suitability, disclosures, and client risk appetite'},{k:'C',t:'Push aggressively for fee income'},{k:'D',t:'Bundle with loans mandatorily'}], ans:'B', exp:'Suitability and conduct risk are critical.'},
+  { id:74, section:'case', text:'Core banking upgrade requires weekend downtime; branches resist. Best action?', options:[{k:'A',t:'Postpone indefinitely'},{k:'B',t:'Execute with customer communication, contingency, staggered deployment, post-implementation monitoring'},{k:'C',t:'Force shutdown without notice'},{k:'D',t:'Cancel upgrade'}], ans:'B', exp:'Controlled change management minimizes operational risk.'},
+  { id:75, section:'case', text:'SME client requests ad-hoc LC limit for peak season without latest audited financials. Best action?', options:[{k:'A',t:'Approve on projections only'},{k:'B',t:'Conditional sanction with collateral, latest provisional, covenants; time-bound submission'},{k:'C',t:'Reject'},{k:'D',t:'Convert to BG'}], ans:'B', exp:'Risk-mitigated temporary sanction pending documentation.'},
+  { id:76, section:'case', text:'Retail CBDC pilot merchant onboarding shows low adoption due to UX friction. Best action?', options:[{k:'A',t:'Stop pilot'},{k:'B',t:'Improve UX, incentives, training, and integrate with existing POS flows'},{k:'C',t:'Force adoption via fees'},{k:'D',t:'Ignore'}], ans:'B', exp:'Adoption hinges on usability and merchant economics.'},
+  { id:77, section:'case', text:'Branch vault cash exceeds insurance coverage limits frequently. Best action?', options:[{k:'A',t:'Accept'},{k:'B',t:'Enforce cash holding limits, adjust CIT schedules, and enhance security'},{k:'C',t:'Ignore; temporary'},{k:'D',t:'Move cash to teller drawers'}], ans:'B', exp:'Risk and insurance exposure must be controlled.'},
+  { id:78, section:'case', text:'A government scheme reimbursement is delayed; bank has fronted payments. Best action?', options:[{k:'A',t:'Stop benefits'},{k:'B',t:'Liaise with agency, manage liquidity via lines, disclose receivable aging; avoid customer harm'},{k:'C',t:'Write-off'},{k:'D',t:'Increase charges'}], ans:'B', exp:'Maintain service while managing receivable risk.'},
+  { id:79, section:'case', text:'Vendor contract includes auto-renewal with price escalations above market. Best action?', options:[{k:'A',t:'Approve'},{k:'B',t:'Renegotiate; include SLAs, benchmarking, audit rights'},{k:'C',t:'Cancel'},{k:'D',t:'Ignore'}], ans:'B', exp:'Governance requires competitive pricing and accountability.'},
+  { id:80, section:'case', text:'A high-value remittance is stuck due to sanction screening false positive. Best action?', options:[{k:'A',t:'Release without review'},{k:'B',t:'Escalate to compliance, enhanced screening, document resolution trail'},{k:'C',t:'Block permanently'},{k:'D',t:'Ask customer to resend'}], ans:'B', exp:'Resolve alerts with due diligence and auditable decisions.'}
+];
+
+/* ========== Runtime variables ========== */
+let started=false, remainingSec=QUIZ_DURATION_MIN*60, timerInterval=null;
+const sections=['current','banking','case'];
+const answers={}; // user selections
+
+/* ========== DOM refs ========== */
+const startBtn=document.getElementById('startBtn');
+const submitBtn=document.getElementById('submitBtn');
+const reviewBtn=document.getElementById('reviewBtn');
+const timerEl=document.getElementById('timer');
+const resultEl=document.getElementById('result');
+const noticeEl=document.getElementById('notice');
+
+/* ========== Rendering ========== */
+function renderQuestions(){
+  sections.forEach(sec=>{
+    const container=document.getElementById(sec);
+    container.innerHTML='';
+    const head=document.createElement('div');
+    const count=QUESTIONS.filter(q=>q.section===sec).length;
+    head.className='section-head';
+    head.innerHTML=`<div style="font-weight:700;margin-bottom:8px">${sec==='current'?'Current affairs (BFSI/India)':sec==='banking'?'Banking':'Case studies'}</div><div class="badge">${count} questions</div>`;
+    container.appendChild(head);
+
+    QUESTIONS.filter(q=>q.section===sec).forEach(q=>{
+      const qDiv=document.createElement('div');
+      qDiv.className='question';
+      qDiv.id='q-'+q.id;
+
+      // options HTML with data attributes
+      const optsHtml=q.options.map(o=>{
+        return `<label data-qid="${q.id}" data-key="${o.k}" id="label-${q.id}-${o.k}">
+                  <input type="radio" name="q${q.id}" value="${o.k}" />
+                  <strong>${o.k}.</strong> ${escapeHtml(o.t)}
+                </label>`;
+      }).join('');
+      qDiv.innerHTML=`<div class="q-head">Q${q.id}. ${escapeHtml(q.text)}</div>
+                      <div class="options">${optsHtml}</div>
+                      <div class="explanation" id="exp-${q.id}"><strong>Explanation</strong><div id="exp-text-${q.id}"></div></div>`;
+      container.appendChild(qDiv);
+    });
+  });
+}
+
+/* ========== Utility ========== */
+function escapeHtml(s){ return s.replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}); }
+
+/* ========== Timer ========== */
+function startTimer(){
+  timerInterval=setInterval(()=>{
+    remainingSec--;
+    if(remainingSec<=0){ remainingSec=0; clearInterval(timerInterval); autoSubmit(); }
+    const m=Math.floor(remainingSec/60).toString().padStart(2,'0');
+    const s=(remainingSec%60).toString().padStart(2,'0');
+    timerEl.textContent=`${m}:${s}`;
+  },1000);
+}
+
+/* ========== Immediate feedback logic ========== */
+function handleSelection(qid, key){
+  const q=QUESTIONS.find(x=>x.id===qid);
+  if(!q) return;
+
+  // Save latest selection
+  answers[qid]=key;
+
+  // Show explanation
+  const expEl=document.getElementById('exp-'+qid);
+  const expText=document.getElementById('exp-text-'+qid);
+  expText.textContent = (q.ans === key) ? `Correct. ${q.exp}` : `Incorrect. ${q.exp}`;
+  expEl.style.display='block';
+
+  // Update option styling: mark correct choice green, selected incorrect red
+  q.options.forEach(o=>{
+    const lbl=document.getElementById(`label-${qid}-${o.k}`);
+    if(!lbl) return;
+    lbl.classList.remove('correct-choice','incorrect-choice');
+    // highlight
+    if(o.k === q.ans){
+      lbl.classList.add('correct-choice');
+    }
+    if(o.k === key && key !== q.ans){
+      lbl.classList.add('incorrect-choice');
+    }
+  });
+}
+
+/* ========== Grade and display result ========== */
+function gradeQuiz(){
+  // collect current selections (already tracked in answers)
+  QUESTIONS.forEach(q=>{
+    const sel = document.querySelector(`input[name="q${q.id}"]:checked`);
+    if(sel) answers[q.id]=sel.value;
+    else if(!(q.id in answers)) answers[q.id]=null;
+  });
+
+  const total=QUESTIONS.length;
+  const correct=QUESTIONS.reduce((acc,q)=>acc + (answers[q.id]===q.ans ? 1:0),0);
+  const breakdown = sections.map(sec=>{
+    const qs=QUESTIONS.filter(q=>q.section===sec);
+    const c = qs.reduce((a,q)=> a + (answers[q.id]===q.ans ? 1:0),0);
+    const label = sec==='current'?'Current':sec==='banking'?'Banking':'Case';
+    return `${label}: ${c}/${qs.length}`;
+  }).join(' • ');
+
+  resultEl.classList.remove('hidden');
+  resultEl.innerHTML = `<h3>Your score</h3>
+    <p><strong>${correct}/${total}</strong></p>
+    <p class="muted">${breakdown}</p>
+    <p class="muted">All per-question feedback was shown live; click "Reveal all explanations" to reopen any hidden ones.</p>`;
+
+  // Disable submit and lock choices (but allow review button)
+  submitBtn.disabled=true;
+  reviewBtn.disabled=false;
+  document.querySelectorAll('input[type="radio"]').forEach(r=> r.disabled=true);
+}
+
+/* ========== Auto submit on timer end ========== */
+function autoSubmit(){
+  submitBtn.disabled=true;
+  gradeQuiz();
+}
+
+/* ========== Event bindings ========== */
+document.addEventListener('change', (e)=>{
+  if(!started) return;
+  if(e.target && e.target.type === 'radio'){
+    const name = e.target.name;
+    const qid = parseInt(name.replace('q',''),10);
+    const key = e.target.value;
+    handleSelection(qid,key);
+  }
+});
+
+startBtn.addEventListener('click', ()=>{
+  if(started) return;
+  started=true;
+  startBtn.disabled=true;
+  submitBtn.disabled=false;
+  noticeEl.classList.remove('hidden');
+  renderQuestions();
+  startTimer();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+submitBtn.addEventListener('click', gradeQuiz);
+reviewBtn.addEventListener('click', ()=>{
+  // Reveal all explanations and style correct answers
+  QUESTIONS.forEach(q=>{
+    const expEl=document.getElementById('exp-'+q.id);
+    const expText=document.getElementById('exp-text-'+q.id);
+    expText.textContent = `Correct answer: ${q.ans}. ${q.exp}`;
+    expEl.style.display='block';
+    q.options.forEach(o=>{
+      const lbl=document.getElementById(`label-${q.id}-${o.k}`);
+      if(!lbl) return;
+      lbl.classList.remove('incorrect-choice');
+      if(o.k === q.ans) lbl.classList.add('correct-choice');
+    });
+  });
+  reviewBtn.disabled=true;
+});
+
+/* ========== Tabs ========== */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=> t.classList.remove('active'));
+    tab.classList.add('active');
+    const sec=tab.dataset.section;
+    sections.forEach(s=>{
+      document.getElementById(s).classList.toggle('hidden', s!==sec);
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+/* ========== Initial render (headers only) ========== */
+renderQuestions();
+</script>
+</body>
+</html>
+Add quiz index.html
